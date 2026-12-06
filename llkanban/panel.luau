@@ -29,6 +29,8 @@ local state = {
   allWorkspaces = false,
   transferPath = DEFAULT_TRANSFER_PATH,
   transferStatus = nil,
+  -- Why the export needs a second click, or nil.
+  exportWarning = nil,
   wipeConfirmed = false,
   -- Task ids picked in the column being selected, as a set.
   selected = {},
@@ -81,9 +83,10 @@ end
 local function persistIndex()
   if not Store.saveIndex(index) then
     notifyFailure()
-    return
+    return false
   end
   publishChange()
+  return true
 end
 
 local function createWorkspace(name)
@@ -232,15 +235,21 @@ end
 function actions.showTransfer()
   state.view = "transfer"
   state.transferStatus = nil
+  state.exportWarning = nil
   state.wipeConfirmed = false
   finish(false)
 end
 
 function actions.setTransferPath(text)
   state.transferPath = text
+  if state.exportWarning ~= nil then
+    state.exportWarning = nil
+    render()
+  end
 end
 
 local function reportTransfer(failed, text)
+  state.exportWarning = nil
   state.transferStatus = { failed = failed, text = text }
   render()
 end
@@ -255,33 +264,90 @@ local function transferPath()
   return noctalia.expandPath(path)
 end
 
-function actions.exportData()
-  local path = transferPath()
-  if path == nil then
-    return
+-- Write-then-rename, so a failed export leaves the previous backup intact.
+local function writeExport(path, encoded)
+  local tmp = path .. ".tmp"
+  local ok, err = noctalia.writeFile(tmp, encoded)
+  if ok then
+    ok, err = noctalia.renameFile(tmp, path)
   end
-  local all = {}
+  if not ok then
+    noctalia.removeFile(tmp)
+  end
+  return ok, err
+end
+
+local function exportTo(path, confirmed)
+  local all, unreadable = {}, {}
   for _, entry in ipairs(index.workspaces) do
     local listed = entry.id == workspace.id and workspace or Store.loadWorkspace(entry.id)
     if listed ~= nil then
       all[#all + 1] = listed
+    else
+      unreadable[#unreadable + 1] = entry.name
     end
   end
+  local skipped = table.concat(unreadable, ", ")
+
+  local warnings = {}
+  if noctalia.fileExists(path) then
+    warnings[#warnings + 1] = string.format(noctalia.tr("transfer.export_exists"), path)
+  end
+  if #unreadable > 0 then
+    warnings[#warnings + 1] = string.format(noctalia.tr("transfer.export_skips"), skipped)
+  end
+  if #warnings > 0 and not confirmed then
+    state.transferStatus = nil
+    state.exportWarning = table.concat(warnings, " ")
+    render()
+    return
+  end
+
   local encoded = Transfer.encode(all)
   local ok, err = false, nil
   if encoded ~= nil then
-    ok, err = noctalia.writeFile(path, encoded)
+    ok, err = writeExport(path, encoded)
   end
   if not ok then
     reportTransfer(true, string.format(noctalia.tr("transfer.error_write"), err or path))
-    return
+  elseif #unreadable > 0 then
+    reportTransfer(true, string.format(noctalia.tr("transfer.exported_partly"), #all, path, skipped))
+  else
+    reportTransfer(false, string.format(noctalia.tr("transfer.exported"), #all, path))
   end
-  reportTransfer(false, string.format(noctalia.tr("transfer.exported"), #all, path))
+end
+
+function actions.exportData()
+  local path = transferPath()
+  if path ~= nil then
+    exportTo(path, false)
+  end
+end
+
+function actions.confirmExport()
+  local path = transferPath()
+  if path ~= nil then
+    exportTo(path, true)
+  end
+end
+
+function actions.cancelExport()
+  state.exportWarning = nil
+  render()
 end
 
 function actions.importData()
   local path = transferPath()
   if path == nil then
+    return
+  end
+  local info, infoErr = noctalia.fileInfo(path)
+  if info == nil or info.isDir then
+    reportTransfer(true, string.format(noctalia.tr("transfer.error_read"), infoErr or path))
+    return
+  end
+  if info.size > Transfer.MAX_BYTES then
+    reportTransfer(true, string.format(noctalia.tr("transfer.error_size"), Transfer.MAX_BYTES // (1024 * 1024)))
     return
   end
   local raw, err = noctalia.readFile(path)
@@ -307,14 +373,12 @@ function actions.importData()
       break
     end
     Model.addEntry(index, adopted.id, adopted.name)
+    index.active = active
     added += 1
     tasks += #adopted.tasks
   end
-  index.active = active
-  if added > 0 then
-    persistIndex()
-  end
-  if added < #imported then
+  local listed = added == 0 or persistIndex()
+  if added < #imported or not listed then
     reportTransfer(true, noctalia.tr("board.save_failed"))
     return
   end
@@ -677,6 +741,7 @@ function onOpen(_context)
   state.query = ""
   state.allWorkspaces = false
   state.transferStatus = nil
+  state.exportWarning = nil
   state.wipeConfirmed = false
   state.revealed = {}
   -- The task field only grabs focus when created, so each open remounts it.

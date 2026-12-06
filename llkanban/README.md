@@ -95,8 +95,9 @@ The database button in the header opens **Import and export**. Type a path
 that is absolute or starts with `~/` (the default is `~/llkanban-export.json`):
 
 - **Export** writes every workspace, with its columns, tasks, subtasks and
-  descriptions, to that JSON file. An existing file at that path is replaced.
-- **Import** reads such a file and adds its workspaces as new ones. Existing
+  descriptions, to that JSON file. It asks first if the file already exists or
+  if a workspace cannot be read and would be left out.
+- **Import** reads such a file, up to 4 MB, and adds its workspaces as new ones. Existing
   workspaces are never changed; an imported workspace whose name is taken gets
   a suffix such as `(2)`. The active workspace stays the same.
 - **Delete everything**, under **Delete all data**, removes every workspace
@@ -144,8 +145,8 @@ turn off **Open Near Click**.
 - Data from versions before workspaces existed (`ws_default.json`) is adopted
   as the first workspace and the old file is removed.
 - Outside that directory the plugin only touches the path typed in **Import
-  and export**, and only when **Export** (writes it) or **Import** (reads it)
-  is pressed.
+  and export**, and only when **Export** or **Import** is pressed. Export writes
+  `<path>.tmp` next to it first and renames it into place.
 - The plugin makes no network requests, starts no processes and runs no remote
   code.
 

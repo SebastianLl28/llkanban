@@ -1,6 +1,8 @@
 --!nonstrict
 local TransferView = {}
 
+local TEXT_WIDTH = 972 -- panel width minus its padding; labels wrap only with a maxWidth
+
 local function tr(key)
   return noctalia.tr(key)
 end
@@ -30,9 +32,17 @@ function TransferView.render(state, actions, closeButton)
       ui.button({ glyph = "file-import", text = tr("transfer.import"), variant = "outline", onClick = actions.importData }),
     }),
   }
+  if state.exportWarning ~= nil then
+    rows[#rows + 1] = ui.label({ text = state.exportWarning, color = "error", maxWidth = TEXT_WIDTH })
+    rows[#rows + 1] = ui.row({ key = "export-confirm", align = "center", gap = 8 }, {
+      ui.button({ glyph = "file-export", text = tr("transfer.export_anyway"), variant = "destructive", onClick = actions.confirmExport }),
+      ui.button({ text = tr("board.cancel"), variant = "ghost", onClick = actions.cancelExport }),
+    })
+  end
   if state.transferStatus ~= nil then
     rows[#rows + 1] = ui.label({
       text = state.transferStatus.text,
+      maxWidth = TEXT_WIDTH,
       color = state.transferStatus.failed and "error" or "primary",
     })
   end

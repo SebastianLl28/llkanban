@@ -6,6 +6,9 @@ local Transfer = {}
 local FORMAT = "llkanban-export"
 local FORMAT_VERSION = 1
 
+-- Files are read in one go on the panel's thread, so an import has to stay small.
+Transfer.MAX_BYTES = 4 * 1024 * 1024
+
 function Transfer.encode(workspaces)
   return noctalia.json.encode({ format = FORMAT, version = FORMAT_VERSION, workspaces = workspaces }, true)
 end
@@ -57,11 +60,12 @@ function Transfer.decode(raw)
     return nil, "transfer.error_empty"
   end
   for _, workspace in ipairs(value.workspaces) do
-    if type(workspace) == "table" and workspace.version == 1 and type(workspace.columns) == "table" then
-      Model.upgradeWorkspace(workspace)
-    end
     if not validWorkspace(workspace) then
       return nil, "transfer.error_format"
+    end
+    Model.upgradeWorkspace(workspace)
+    if workspace.version ~= Model.WORKSPACE_VERSION then
+      return nil, "transfer.error_version"
     end
   end
   return value.workspaces
@@ -76,6 +80,14 @@ local function uniqueName(name, takenNames)
   end
   takenNames[candidate] = true
   return candidate
+end
+
+-- JSON has no infinity or NaN: they would be saved as null and break sorting on the next load.
+local function finiteOrder(value, fallback)
+  if type(value) == "number" and value > -math.huge and value < math.huge then
+    return value
+  end
+  return fallback
 end
 
 -- Fresh ids keep an import from ever overwriting an existing workspace file.
@@ -96,7 +108,7 @@ function Transfer.adopt(workspace, newId, takenNames)
     tasks[i] = {
       id = newId("t"),
       columnId = columnIds[task.columnId],
-      order = tonumber(task.order) or i,
+      order = finiteOrder(task.order, i),
       title = task.title,
       detail = type(task.detail) == "string" and task.detail or "",
       subtasks = subtasks,
