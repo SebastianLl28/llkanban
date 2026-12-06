@@ -18,7 +18,7 @@ function TransferView.render(state, actions, closeButton)
 
   local rows = {
     ui.row({ align = "center", gap = 8 }, header),
-    ui.label({ text = tr("transfer.hint"), color = "on_surface_variant" }),
+    ui.label({ text = tr("transfer.hint"), color = "on_surface_variant", maxWidth = TEXT_WIDTH }),
     ui.row({ align = "center", gap = 8 }, {
       -- Uncontrolled: the stable key keeps the typed path across renders.
       ui.input({
@@ -50,7 +50,7 @@ function TransferView.render(state, actions, closeButton)
   local confirmed = state.wipeConfirmed
   rows[#rows + 1] = ui.separator()
   rows[#rows + 1] = ui.label({ text = tr("transfer.wipe_title"), fontWeight = "bold", color = "on_surface" })
-  rows[#rows + 1] = ui.label({ text = tr("transfer.wipe_hint"), color = "on_surface_variant" })
+  rows[#rows + 1] = ui.label({ text = tr("transfer.wipe_hint"), color = "on_surface_variant", maxWidth = TEXT_WIDTH })
   rows[#rows + 1] = ui.row({ align = "center", gap = 8 }, {
     -- A fresh key after a wipe remounts the uncontrolled input, which clears it.
     ui.input({

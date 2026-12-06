@@ -3,18 +3,28 @@ local Detail = require("./detail.luau")
 
 local List = {}
 
+-- What the other cells of a row leave free; labels wrap only with a maxWidth.
+local TITLE_WIDTH = 680
+local TITLE_WIDTH_WITH_WORKSPACE = 530
+local NAME_WIDTH = 140
+
 local function tr(key)
   return noctalia.tr(key)
 end
 
 local function taskRow(row, showWorkspace, actions)
   local children = {
-    ui.label({ text = row.task.title, flexGrow = 1 }),
+    ui.label({
+      text = row.task.title,
+      maxWidth = showWorkspace and TITLE_WIDTH_WITH_WORKSPACE or TITLE_WIDTH,
+      maxLines = 2,
+      flexGrow = 1,
+    }),
     ui.label({ text = Detail.progressText(row.task) or "", color = "on_surface_variant", fontSize = 12 }),
-    ui.label({ text = row.column.name, color = "on_surface_variant", width = 140 }),
+    ui.label({ text = row.column.name, color = "on_surface_variant", width = NAME_WIDTH, maxWidth = NAME_WIDTH, maxLines = 1 }),
   }
   if showWorkspace then
-    children[#children + 1] = ui.label({ text = row.workspace.name, color = "on_surface_variant", width = 140 })
+    children[#children + 1] = ui.label({ text = row.workspace.name, color = "on_surface_variant", width = NAME_WIDTH, maxWidth = NAME_WIDTH, maxLines = 1 })
   end
   return ui.row({
     key = "list-" .. row.task.id,
