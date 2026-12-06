@@ -15,8 +15,8 @@ network access.
 ## Requirements
 
 No external programs, accounts, network access or compositor-specific features
-are required. The plugin needs Noctalia plugin API 38 (Noctalia v5.4.0 or
-later), which lets a whole card be dragged and still open on a click.
+are required. The plugin needs Noctalia plugin API 43 (Noctalia v5.4.0 or
+later).
 
 ## Usage
 
