@@ -373,6 +373,8 @@ function actions.openListedTask(workspaceId, taskId)
       notifyLoadFailure(workspaceId)
       return
     end
+    -- The list still shows the workspace being left.
+    others[workspace.id] = workspace
     workspace = target
     index.active = workspaceId
     persistIndex()
