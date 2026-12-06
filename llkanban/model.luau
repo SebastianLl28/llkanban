@@ -247,14 +247,21 @@ function Model.subtaskProgress(task)
 end
 
 -- Moves a task one slot up (-1) or down (1) inside its column.
-function Model.shiftTask(workspace, taskId, delta)
-  local task = Model.findTask(workspace, taskId)
-  if task == nil then
-    return false
-  end
+-- The position a task takes when moved one step, or nil at the end of the column.
+-- A visible task steps over hidden ones; otherwise the board would not change.
+function Model.shiftTarget(workspace, task, delta)
   local siblings = Model.tasksIn(workspace, task.columnId)
   local target = table.find(siblings, task) + delta
-  if target < 1 or target > #siblings then
+  while siblings[target] ~= nil and siblings[target].hidden and not task.hidden do
+    target += delta
+  end
+  return siblings[target] ~= nil and target or nil
+end
+
+function Model.shiftTask(workspace, taskId, delta)
+  local task = Model.findTask(workspace, taskId)
+  local target = task and Model.shiftTarget(workspace, task, delta)
+  if target == nil then
     return false
   end
   -- moveTask reads the slot before the move, so going down skips one extra.

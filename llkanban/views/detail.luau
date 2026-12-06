@@ -186,10 +186,8 @@ local function moveControls(workspace, task, actions)
     end
   end
 
-  local siblings = Model.tasksIn(workspace, task.columnId)
-  local position = table.find(siblings, task)
-  local canUp = position > 1
-  local canDown = position < #siblings
+  local canUp = Model.shiftTarget(workspace, task, -1) ~= nil
+  local canDown = Model.shiftTarget(workspace, task, 1) ~= nil
   -- Dimmed and inert rather than disabled, so the tooltip still shows.
   return {
     ui.select({

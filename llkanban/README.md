@@ -73,7 +73,7 @@ Opening a task replaces the board with its detail:
 
 - **Title**: the pencil next to it renames the task and the trash deletes it.
 - **Move**: a column selector and up/down buttons move or reorder the task
-  without dragging.
+  without dragging. Up and down step over hidden tasks.
 - **Subtasks**: add them with **Enter**, mark them done with the switch, rename
   or delete them. Subtasks have no subtasks of their own and do not appear in
   the task list.
