@@ -172,6 +172,30 @@ function Model.deleteTask(workspace, taskId)
   return true
 end
 
+-- Returns how many tasks changed; nil stands for visible so files stay lean.
+function Model.setTasksHidden(workspace, taskIds, hidden)
+  local changed = 0
+  for _, taskId in ipairs(taskIds) do
+    local task = Model.findTask(workspace, taskId)
+    if task ~= nil and (task.hidden == true) ~= hidden then
+      task.hidden = hidden or nil
+      changed += 1
+    end
+  end
+  return changed
+end
+
+-- Returns how many tasks were removed.
+function Model.deleteTasks(workspace, taskIds)
+  local removed = 0
+  for _, taskId in ipairs(taskIds) do
+    if Model.deleteTask(workspace, taskId) then
+      removed += 1
+    end
+  end
+  return removed
+end
+
 local function findSubtask(task, subtaskId)
   for i, subtask in ipairs(task.subtasks) do
     if subtask.id == subtaskId then
@@ -322,6 +346,8 @@ function Model.moveTask(workspace, taskId, columnId, index)
   renumber(target)
   if not sameColumn then
     renumber(source)
+    -- Moving a task means working on it again, so it shows in its new column.
+    task.hidden = nil
   end
   return true
 end

@@ -5,6 +5,8 @@ local Detail = require("./detail.luau")
 local Board = {}
 
 local DRAG_TYPE = "llkanban-task"
+-- No drop zone accepts this type, so a card being picked cannot be moved.
+local PICK_DRAG_TYPE = "llkanban-pick"
 
 local function tr(key)
   return noctalia.tr(key)
@@ -51,8 +53,8 @@ end
 
 -- The drag source fills the card, so a press anywhere drags it and a short click opens it.
 -- A row is the outer node because the column stretches rows to its width.
-local function taskCard(task, actions, textWidth)
-  return ui.row({ key = "task-" .. task.id, fill = "surface_container/0.4", radius = 10 }, {
+local function taskCard(task, actions, textWidth, dimmed)
+  return ui.row({ key = "task-" .. task.id, fill = "surface_container/0.4", radius = 10, opacity = dimmed and 0.5 or 1 }, {
     ui.dragSource({
       key = "drag-" .. task.id,
       dragType = DRAG_TYPE,
@@ -73,6 +75,40 @@ local function taskCard(task, actions, textWidth)
   })
 end
 
+local CHECK_GLYPH_SIZE = 16
+local CHECK_GAP = 8
+
+-- While selecting, a click picks the card instead of opening it. The click
+-- comes from a drag source, as on a normal card: a clickable ui.row inside
+-- the column drop zone never received it.
+local function selectableCard(task, selected, dimmed, actions, textWidth)
+  return ui.row({
+    key = "pick-" .. task.id .. (selected and "-on" or ""),
+    fill = selected and "primary/0.25" or "surface_container/0.4",
+    radius = 10,
+    opacity = dimmed and 0.5 or 1,
+  }, {
+    ui.dragSource({
+      key = "pick-drag-" .. task.id,
+      dragType = PICK_DRAG_TYPE,
+      payload = task.id,
+      grabCursor = false,
+      flexGrow = 1,
+      onClick = function()
+        actions.toggleSelected(task.id)
+      end,
+    }, {
+      ui.row({ gap = CHECK_GAP, padding = 10, align = "center" }, {
+        ui.glyph({ name = selected and "square-check" or "square", size = CHECK_GLYPH_SIZE, color = selected and "primary" or "on_surface_variant" }),
+        ui.column({ gap = 6 }, {
+          ui.label({ text = task.title, maxWidth = textWidth - CHECK_GLYPH_SIZE - CHECK_GAP, maxLines = TITLE_MAX_LINES }),
+          taskMeta(task),
+        }),
+      }),
+    }),
+  })
+end
+
 local function insertionZone(column, slot)
   return ui.dropZone({
     key = string.format("gap-%s-%d", column.id, slot),
@@ -86,9 +122,89 @@ local function insertionZone(column, slot)
   })
 end
 
-local function columnHeader(workspace, column, count, state, actions)
+-- Not `enabled = false`: a disabled button ignores the pointer, so its
+-- tooltip would never show. It is dimmed and inert instead.
+local function selectionButton(name, glyph, tooltip, active, onClick)
+  return ui.button({
+    key = "sel-" .. name .. (active and "-on" or "-off"),
+    glyph = glyph,
+    variant = "ghost",
+    opacity = active and 1 or 0.4,
+    tooltip = tooltip,
+    onClick = function()
+      if active then
+        onClick()
+      end
+    end,
+  })
+end
+
+local function selectionHeader(column, tasks, state, actions)
+  local count, hiddenCount = 0, 0
+  for _, task in ipairs(tasks) do
+    if state.selected[task.id] then
+      count += 1
+      if task.hidden then
+        hiddenCount += 1
+      end
+    end
+  end
+
+  if state.confirmDelete then
+    return ui.column({ key = "head-confirm-" .. column.id, gap = 4 }, {
+      ui.label({
+        text = string.format(tr("board.delete_selected_confirm"), count),
+        fontWeight = "bold",
+        color = "error",
+      }),
+      ui.row({ gap = 4, align = "center" }, {
+        ui.button({ glyph = "trash", text = tr("board.delete"), variant = "destructive", onClick = actions.deleteSelected }),
+        ui.button({ text = tr("board.keep"), variant = "ghost", onClick = actions.cancelDelete }),
+      }),
+    })
+  end
+
+  local allPicked = count == #tasks
+  local checkGlyph = allPicked and "square-check" or (count > 0 and "square-minus" or "square")
+  return ui.column({ key = "head-select-" .. column.id, gap = 4 }, {
+    ui.row({ align = "center", gap = 4 }, {
+      ui.button({
+        key = "select-all-" .. column.id .. (allPicked and "-on" or ""),
+        glyph = checkGlyph,
+        text = tr("board.select_all"),
+        variant = "ghost",
+        contentAlign = "start",
+        flexGrow = 1,
+        onClick = function()
+          actions.selectAll(column.id)
+        end,
+      }),
+      ui.label({
+        text = string.format(tr("board.selected_count"), count, #tasks),
+        color = "on_surface_variant",
+        fontSize = 12,
+      }),
+      cancelButton(actions),
+    }),
+    ui.row({ gap = 2, align = "center" }, {
+      selectionButton("hide", "eye-off", tr("board.hide_selected"), count > hiddenCount, function()
+        actions.hideSelected(true)
+      end),
+      selectionButton("show", "eye", tr("board.show_selected"), hiddenCount > 0, function()
+        actions.hideSelected(false)
+      end),
+      selectionButton("delete", "trash", tr("board.delete_selected"), count > 0, actions.askDeleteSelected),
+    }),
+  })
+end
+
+local function columnHeader(workspace, column, tasks, state, actions)
+  local count = #tasks
+  if isEditing(state, "select", column.id) then
+    return selectionHeader(column, tasks, state, actions)
+  end
   if not isEditing(state, "column", column.id) then
-    return ui.row({ key = "head-" .. column.id, align = "center", gap = 4 }, {
+    local children = {
       ui.label({
         text = string.format("%s (%d)", column.name, count),
         fontWeight = "bold",
@@ -96,15 +212,26 @@ local function columnHeader(workspace, column, count, state, actions)
         flexGrow = 1,
       }),
       ui.glyph({ name = "circle-check", size = 16, color = "primary", visible = column.closed == true }),
-      ui.button({
-        glyph = "pencil",
+    }
+    if count > 0 then
+      children[#children + 1] = ui.button({
+        glyph = "list-check",
         variant = "ghost",
-        tooltip = tr("board.edit_column"),
+        tooltip = tr("board.select_tasks"),
         onClick = function()
-          actions.beginEdit("column", column.id)
+          actions.beginSelect(column.id)
         end,
-      }),
+      })
+    end
+    children[#children + 1] = ui.button({
+      glyph = "pencil",
+      variant = "ghost",
+      tooltip = tr("board.edit_column"),
+      onClick = function()
+        actions.beginEdit("column", column.id)
+      end,
     })
+    return ui.row({ key = "head-" .. column.id, align = "center", gap = 4 }, children)
   end
 
   local controls = {
@@ -171,12 +298,38 @@ end
 local function columnView(workspace, column, state, actions)
   local tasks = Model.tasksIn(workspace, column.id)
   local textWidth = cardTextWidth(#workspace.columns)
+  local selecting = isEditing(state, "select", column.id)
+  local revealed = state.revealed[column.id] == true
   local cards = {}
+  local hiddenCount = 0
+  -- Slots count hidden tasks too, so a drop between two cards lands between them.
   for i, task in ipairs(tasks) do
-    cards[#cards + 1] = insertionZone(column, i)
-    cards[#cards + 1] = taskCard(task, actions, textWidth)
+    local hidden = task.hidden == true
+    if hidden then
+      hiddenCount += 1
+    end
+    if selecting then
+      cards[#cards + 1] = selectableCard(task, state.selected[task.id] == true, hidden, actions, textWidth)
+    elseif not hidden or revealed then
+      cards[#cards + 1] = insertionZone(column, i)
+      cards[#cards + 1] = taskCard(task, actions, textWidth, hidden)
+    end
   end
-  cards[#cards + 1] = insertionZone(column, #tasks + 1)
+  if not selecting then
+    cards[#cards + 1] = insertionZone(column, #tasks + 1)
+    if hiddenCount > 0 then
+      cards[#cards + 1] = ui.button({
+        key = "reveal-" .. column.id .. (revealed and "-on" or ""),
+        glyph = revealed and "eye-off" or "eye",
+        text = revealed and tr("board.hide_hidden") or string.format(tr("board.show_hidden"), hiddenCount),
+        variant = "ghost",
+        controlSize = "sm",
+        onClick = function()
+          actions.toggleRevealed(column.id)
+        end,
+      })
+    end
+  end
 
   return ui.dropZone({
     key = "column-" .. column.id,
@@ -189,7 +342,7 @@ local function columnView(workspace, column, state, actions)
     fill = "surface_container/0.15",
     flexGrow = 1,
   }, {
-    columnHeader(workspace, column, #tasks, state, actions),
+    columnHeader(workspace, column, tasks, state, actions),
     ui.scroll({ flexGrow = 1, gap = 4 }, cards),
   })
 end

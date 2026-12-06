@@ -41,7 +41,7 @@ shortcut should never close the board.
   column.
 - Click a card to open the task. Drag it to another column, or between two
   cards to reorder it.
-- A card shows the title on up to three lines, how many subtasks are left and
+- A card shows the title on up to two lines, how many subtasks are left and
   an icon when the task has a description.
 - Each workspace starts with **To do**, **In progress** and **Done**. Add a
   column with the **+** tile after the last one; the pencil in a column header
@@ -51,6 +51,15 @@ shortcut should never close the board.
   or discarded (for example **Done**, **Archived** or **Discarded**). Closed
   columns show a check icon and their tasks do not count as pending. A new
   workspace starts with **Done** closed.
+- When tasks pile up, for example in **Done**, the checklist button in a
+  column header starts a selection. Click cards to pick them, or tick
+  **Select all** to pick every task in the column (tick it again for none),
+  then hide, show again or delete the picked ones in one go. Deleting asks for
+  confirmation first.
+- Hidden tasks stay in the column and in the task list but leave the board; a
+  **Show N hidden** button at the bottom of the column brings them back
+  faded until the panel closes. A hidden task moved to another column shows
+  again.
 
 ### Workspaces
 
@@ -102,7 +111,7 @@ that is absolute or starts with `~/` (the default is `~/llkanban-export.json`):
 | `force_delete` | `bool` | `false` | Deletes columns and workspaces together with their tasks. When off, a column or workspace must be empty before it can be deleted. |
 
 Deleting a task, column or workspace never asks for confirmation; only
-**Delete everything** does.
+deleting selected tasks and **Delete everything** do.
 
 ### Panel position
 

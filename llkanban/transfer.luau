@@ -100,6 +100,7 @@ function Transfer.adopt(workspace, newId, takenNames)
       title = task.title,
       detail = type(task.detail) == "string" and task.detail or "",
       subtasks = subtasks,
+      hidden = task.hidden == true or nil,
     }
   end
 

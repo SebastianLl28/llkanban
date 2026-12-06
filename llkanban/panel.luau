@@ -28,6 +28,11 @@ local state = {
   transferPath = DEFAULT_TRANSFER_PATH,
   transferStatus = nil,
   wipeConfirmed = false,
+  -- Task ids picked in the column being selected, as a set.
+  selected = {},
+  confirmDelete = false,
+  -- Closed columns whose hidden tasks are shown for now.
+  revealed = {},
 }
 -- Workspaces other than the active one, loaded when the list needs them.
 local others = {}
@@ -505,6 +510,72 @@ function actions.setColumnClosed(id, closed)
   render()
 end
 
+function actions.beginSelect(columnId)
+  state.selected = {}
+  state.confirmDelete = false
+  actions.beginEdit("select", columnId)
+end
+
+function actions.toggleSelected(taskId)
+  state.selected[taskId] = not state.selected[taskId] or nil
+  state.confirmDelete = false
+  render()
+end
+
+-- Selects every task of the column, or none when all already are.
+function actions.selectAll(columnId)
+  local tasks = Model.tasksIn(workspace, columnId)
+  local all = #tasks > 0
+  for _, task in ipairs(tasks) do
+    all = all and state.selected[task.id] == true
+  end
+  state.selected = {}
+  if not all then
+    for _, task in ipairs(tasks) do
+      state.selected[task.id] = true
+    end
+  end
+  state.confirmDelete = false
+  render()
+end
+
+-- Only tasks still in the column being selected, which is what the header counts.
+local function selectedIds()
+  local ids = {}
+  if state.editing == nil then
+    return ids
+  end
+  for _, task in ipairs(Model.tasksIn(workspace, state.editing.id)) do
+    if state.selected[task.id] then
+      ids[#ids + 1] = task.id
+    end
+  end
+  return ids
+end
+
+function actions.hideSelected(hidden)
+  finish(Model.setTasksHidden(workspace, selectedIds(), hidden) > 0)
+end
+
+function actions.askDeleteSelected()
+  state.confirmDelete = next(state.selected) ~= nil
+  render()
+end
+
+function actions.cancelDelete()
+  state.confirmDelete = false
+  render()
+end
+
+function actions.deleteSelected()
+  finish(Model.deleteTasks(workspace, selectedIds()) > 0)
+end
+
+function actions.toggleRevealed(columnId)
+  state.revealed[columnId] = not state.revealed[columnId] or nil
+  render()
+end
+
 function actions.moveColumn(id, delta)
   if Model.moveColumn(workspace, id, delta) then
     persist()
@@ -549,6 +620,7 @@ function onOpen(_context)
   state.allWorkspaces = false
   state.transferStatus = nil
   state.wipeConfirmed = false
+  state.revealed = {}
   -- The task field only grabs focus when created, so each open remounts it.
   state.inputRev += 1
   render()
