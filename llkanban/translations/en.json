@@ -1,6 +1,10 @@
 {
   "board": {
     "title": "Kanban",
+    "default_workspace": "Default",
+    "column_todo": "To do",
+    "column_in_progress": "In progress",
+    "column_done": "Done",
     "add_placeholder": "Add a task and press Enter",
     "save_failed": "Kanban: could not save your tasks",
     "load_failed": "Could not read the workspace \"%s\". Its file was kept: %s",
@@ -100,8 +104,9 @@
     "error_version": "This export was made by a newer version of the plugin",
     "error_empty": "The file has no workspaces",
     "wipe_title": "Delete all data",
-    "wipe_hint": "Removes every workspace and task and leaves an empty Default workspace, for example before importing a backup. Export first if you may need them. Type delete to confirm.",
-    "wipe_placeholder": "Type delete",
+    "wipe_hint": "Removes every workspace and task and leaves an empty {workspace} workspace, for example before importing a backup. Export first if you may need them. Type {word} to confirm.",
+    "wipe_word": "delete",
+    "wipe_placeholder": "Type {word}",
     "wipe": "Delete everything",
     "wiped": "All data deleted"
   },

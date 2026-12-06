@@ -4,15 +4,15 @@ local Model = {}
 Model.WORKSPACE_VERSION = 2
 
 local DEFAULT_COLUMNS = {
-  { name = "To do", closed = false },
-  { name = "In progress", closed = false },
-  { name = "Done", closed = true },
+  { nameKey = "board.column_todo", closed = false },
+  { nameKey = "board.column_in_progress", closed = false },
+  { nameKey = "board.column_done", closed = true },
 }
 
 function Model.newWorkspace(id, name, columnIds)
   local columns = {}
   for i, default in ipairs(DEFAULT_COLUMNS) do
-    columns[i] = { id = columnIds[i], name = default.name, closed = default.closed }
+    columns[i] = { id = columnIds[i], name = noctalia.tr(default.nameKey), closed = default.closed }
   end
   return { version = Model.WORKSPACE_VERSION, id = id, name = name, columns = columns, tasks = {} }
 end

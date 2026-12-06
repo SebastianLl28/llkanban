@@ -48,14 +48,16 @@ function TransferView.render(state, actions, closeButton)
   end
 
   local confirmed = state.wipeConfirmed
+  local wipeWord = tr("transfer.wipe_word")
+  local wipeHint = noctalia.tr("transfer.wipe_hint", { workspace = tr("board.default_workspace"), word = wipeWord })
   rows[#rows + 1] = ui.separator()
   rows[#rows + 1] = ui.label({ text = tr("transfer.wipe_title"), fontWeight = "bold", color = "on_surface" })
-  rows[#rows + 1] = ui.label({ text = tr("transfer.wipe_hint"), color = "on_surface_variant", maxWidth = TEXT_WIDTH })
+  rows[#rows + 1] = ui.label({ text = wipeHint, color = "on_surface_variant", maxWidth = TEXT_WIDTH })
   rows[#rows + 1] = ui.row({ align = "center", gap = 8 }, {
     -- A fresh key after a wipe remounts the uncontrolled input, which clears it.
     ui.input({
       key = "wipe-confirm-" .. state.inputRev,
-      placeholder = tr("transfer.wipe_placeholder"),
+      placeholder = noctalia.tr("transfer.wipe_placeholder", { word = wipeWord }),
       flexGrow = 1,
       onChange = actions.setWipeConfirm,
     }),

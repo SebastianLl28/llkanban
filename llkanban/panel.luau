@@ -12,7 +12,6 @@ local AUTOSAVE_IDLE_TICKS = 2
 -- Each failed save notifies, so the next automatic try waits longer.
 local RETRY_TICKS = 30
 local DEFAULT_TRANSFER_PATH = "~/llkanban-export.json"
-local WIPE_WORD = "delete"
 
 local workspace = nil
 local index = nil
@@ -148,7 +147,7 @@ local function bootstrap()
   local active, count = index.active, #index.workspaces
   workspace = loadFirstReadable()
   if workspace == nil then
-    workspace = createWorkspace("Default")
+    workspace = createWorkspace(noctalia.tr("board.default_workspace"))
     persist()
     Model.addEntry(index, workspace.id, workspace.name)
   end
@@ -389,7 +388,7 @@ function actions.importData()
 end
 
 function actions.setWipeConfirm(text)
-  local confirmed = string.lower(string.match(text, "^%s*(.-)%s*$")) == WIPE_WORD
+  local confirmed = string.lower(string.match(text, "^%s*(.-)%s*$")) == string.lower(noctalia.tr("transfer.wipe_word"))
   if confirmed ~= state.wipeConfirmed then
     state.wipeConfirmed = confirmed
     render()
@@ -403,7 +402,7 @@ function actions.wipeAll()
   for _, entry in ipairs(index.workspaces) do
     Store.deleteWorkspace(entry.id)
   end
-  workspace = createWorkspace("Default")
+  workspace = createWorkspace(noctalia.tr("board.default_workspace"))
   index = Model.newIndex(workspace.id, workspace.name)
   others = {}
   persist()
