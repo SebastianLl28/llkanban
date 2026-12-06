@@ -47,6 +47,16 @@ local function notifyFailure()
   noctalia.notify(noctalia.tr("board.save_failed"))
 end
 
+local function notifyLoadFailure(id)
+  local name = id
+  for _, entry in ipairs(index.workspaces) do
+    if entry.id == id then
+      name = entry.name
+    end
+  end
+  noctalia.notifyError(noctalia.tr("board.title"), string.format(noctalia.tr("board.load_failed"), name, id .. ".json"))
+end
+
 local function publishChange()
   saveCount += 1
   noctalia.state.set("data_rev", string.format("%d:%d", noctalia.nowMs(), saveCount))
@@ -81,28 +91,64 @@ local function createWorkspace(name)
   return Model.newWorkspace(Store.newId("ws"), name, columnIds)
 end
 
+local function rebuildIndex()
+  if Store.indexExists() then
+    local kept = Store.setIndexAside()
+    local message = kept and string.format(noctalia.tr("board.index_recovered"), kept) or noctalia.tr("board.index_locked")
+    noctalia.notifyError(noctalia.tr("board.title"), message)
+  end
+  local recovered = Store.recoverIndex()
+  local legacy = Store.adoptLegacy()
+  if legacy == nil then
+    return recovered
+  end
+  if recovered == nil then
+    return Model.newIndex(legacy.id, legacy.name)
+  end
+  Model.addEntry(recovered, legacy.id, legacy.name)
+  return recovered
+end
+
+-- Tries the active workspace first, then the rest in order. An entry is only
+-- dropped when its file is gone; one that cannot be read stays listed.
+local function loadFirstReadable()
+  local ids = { index.active }
+  for _, entry in ipairs(index.workspaces) do
+    if entry.id ~= index.active then
+      ids[#ids + 1] = entry.id
+    end
+  end
+  for _, id in ipairs(ids) do
+    local loaded = Store.loadWorkspace(id)
+    if loaded ~= nil then
+      index.active = id
+      return loaded
+    end
+    if Store.workspaceExists(id) then
+      notifyLoadFailure(id)
+    else
+      Model.removeEntry(index, id)
+    end
+  end
+  return nil
+end
+
 local function bootstrap()
   index = Store.loadIndex()
-  workspace = nil
-  if index ~= nil then
-    while workspace == nil and index.active ~= nil do
-      workspace = Store.loadWorkspace(index.active)
-      if workspace == nil then
-        Model.removeEntry(index, index.active)
-      end
-    end
-  else
-    workspace = Store.adoptLegacy()
-    if workspace ~= nil then
-      index = Model.newIndex(workspace.id, workspace.name)
-    end
+  local changed = index == nil
+  if index == nil then
+    index = rebuildIndex() or { version = 1, workspaces = {} }
   end
+  local active, count = index.active, #index.workspaces
+  workspace = loadFirstReadable()
   if workspace == nil then
     workspace = createWorkspace("Default")
-    index = Model.newIndex(workspace.id, workspace.name)
     persist()
+    Model.addEntry(index, workspace.id, workspace.name)
   end
-  persistIndex()
+  if changed or index.active ~= active or #index.workspaces ~= count then
+    persistIndex()
+  end
 end
 
 local function loadOthers()
@@ -324,7 +370,7 @@ function actions.openListedTask(workspaceId, taskId)
   if workspaceId ~= workspace.id then
     local target = others[workspaceId] or Store.loadWorkspace(workspaceId)
     if target == nil then
-      notifyFailure()
+      notifyLoadFailure(workspaceId)
       return
     end
     workspace = target
@@ -427,7 +473,7 @@ function actions.switchWorkspace(id)
   end
   local target = Store.loadWorkspace(id)
   if target == nil then
-    notifyFailure()
+    notifyLoadFailure(id)
     return
   end
   workspace = target
@@ -469,11 +515,11 @@ function actions.deleteWorkspace()
   local removed = workspace.id
   Model.removeEntry(index, removed)
   Store.deleteWorkspace(removed)
+  persistIndex()
   workspace = Store.loadWorkspace(index.active)
   if workspace == nil then
     bootstrap()
   end
-  persistIndex()
   state.inputRev += 1
   finish(false)
 end

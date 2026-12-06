@@ -138,6 +138,9 @@ turn off **Open Near Click**.
   descriptions.
 - Files are written to a temporary file and renamed over the original, so
   closing the shell during a save never leaves a half-written file.
+- A workspace file that cannot be read is reported and left in place. If
+  `workspaces.json` itself cannot be read, it is kept as
+  `workspaces.json.<time>.bad` and the list is rebuilt from the workspace files.
 - Data from versions before workspaces existed (`ws_default.json`) is adopted
   as the first workspace and the old file is removed.
 - Outside that directory the plugin only touches the path typed in **Import

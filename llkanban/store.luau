@@ -22,14 +22,22 @@ local function readJson(name)
   if raw == nil then
     return nil
   end
-  local value = noctalia.json.decode(raw)
-  return type(value) == "table" and value or nil
+  local ok, value = pcall(noctalia.json.decode, raw)
+  return ok and type(value) == "table" and value or nil
+end
+
+local function exists(name)
+  local path = filePath(name)
+  return path ~= nil and noctalia.fileExists(path)
 end
 
 -- Old versions are upgraded in memory and written back on the next save.
 local function readWorkspace(name)
   local workspace = readJson(name)
-  if workspace == nil then
+  if workspace == nil or type(workspace.columns) ~= "table" or type(workspace.tasks) ~= "table" then
+    return nil
+  end
+  if #workspace.columns == 0 then
     return nil
   end
   Model.upgradeWorkspace(workspace)
@@ -57,7 +65,47 @@ end
 
 function Store.loadIndex()
   local index = readJson(INDEX_FILE)
-  return index ~= nil and index.version == INDEX_VERSION and index or nil
+  if index == nil or index.version ~= INDEX_VERSION or type(index.workspaces) ~= "table" then
+    return nil
+  end
+  for _, entry in ipairs(index.workspaces) do
+    if type(entry) ~= "table" or type(entry.id) ~= "string" or type(entry.name) ~= "string" then
+      return nil
+    end
+  end
+  return index
+end
+
+function Store.indexExists()
+  return exists(INDEX_FILE)
+end
+
+-- Keeps an index that could not be read. Returns the new file name, or nil if it could not be moved.
+function Store.setIndexAside()
+  local name = string.format("%s.%d.bad", INDEX_FILE, noctalia.nowMs())
+  return noctalia.renameFile(filePath(INDEX_FILE), filePath(name)) and name or nil
+end
+
+-- Rebuilds the index from the workspace files; nil when there are none.
+-- Files that cannot be read stay listed under their id, so they are not forgotten.
+function Store.recoverIndex()
+  local dir = noctalia.pluginDataDir()
+  local names = dir and noctalia.listDir(dir) or {}
+  table.sort(names)
+  local index = nil
+  for _, name in ipairs(names) do
+    local id = string.match(name, "^(ws_%x+)%.json$")
+    if id ~= nil then
+      local workspace = Store.loadWorkspace(id)
+      local label = workspace and workspace.name or id
+      if index == nil then
+        index = Model.newIndex(id, label)
+      else
+        index.workspaces[#index.workspaces + 1] = { id = id, name = label }
+      end
+    end
+  end
+  return index
 end
 
 function Store.saveIndex(index)
@@ -66,6 +114,10 @@ end
 
 function Store.loadWorkspace(id)
   return readWorkspace(id .. ".json")
+end
+
+function Store.workspaceExists(id)
+  return exists(id .. ".json")
 end
 
 function Store.saveWorkspace(workspace)
