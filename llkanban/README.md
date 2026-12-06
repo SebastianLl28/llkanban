@@ -78,9 +78,9 @@ Opening a task replaces the board with its detail:
   or delete them. Subtasks have no subtasks of their own and do not appear in
   the task list.
 - **Description**: free text in markdown, always ready to type in. The eye next
-  to the heading shows it rendered and the pencil goes back to the text. It saves itself after
-  a short pause, on **Ctrl+Enter**, when leaving the task and when the panel
-  closes.
+  to the heading shows it rendered and the pencil goes back to the text. It
+  saves itself after a short pause, on **Ctrl+Enter**, when leaving the task and
+  when the panel closes.
 
 ### Task list
 
@@ -97,9 +97,9 @@ that is absolute or starts with `~/` (the default is `~/llkanban-export.json`):
 - **Export** writes every workspace, with its columns, tasks, subtasks and
   descriptions, to that JSON file. It asks first if the file already exists or
   if a workspace cannot be read and would be left out.
-- **Import** reads such a file, up to 4 MB, and adds its workspaces as new ones. Existing
-  workspaces are never changed; an imported workspace whose name is taken gets
-  a suffix such as `(2)`. The active workspace stays the same.
+- **Import** reads such a file, up to 4 MB, and adds its workspaces as new ones.
+  Existing workspaces are never changed; an imported workspace whose name is
+  taken gets a suffix such as `(2)`. The active workspace stays the same.
 - **Delete everything**, under **Delete all data**, removes every workspace
   and task and leaves an empty **Default** workspace, for example before
   importing a backup so its workspaces do not land next to the current ones.
