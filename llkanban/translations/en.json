@@ -68,9 +68,22 @@
     "export_exists": "%s already exists and will be replaced.",
     "export_skips": "These workspaces cannot be read and will be left out: %s.",
     "export_anyway": "Export anyway",
-    "exported_partly": "Exported %d workspaces to %s, without: %s",
-    "exported": "Exported %d workspaces to %s",
-    "imported": "Imported %d workspaces with %d tasks",
+    "exported_partly": {
+      "one": "Exported {count} workspace to {path}, without: {skipped}",
+      "other": "Exported {count} workspaces to {path}, without: {skipped}"
+    },
+    "exported": {
+      "one": "Exported {count} workspace to {path}",
+      "other": "Exported {count} workspaces to {path}"
+    },
+    "imported": {
+      "one": "Imported {count} workspace with {tasks}",
+      "other": "Imported {count} workspaces with {tasks}"
+    },
+    "task_count": {
+      "one": "{count} task",
+      "other": "{count} tasks"
+    },
     "error_path": "Use an absolute path or one starting with ~/",
     "error_write": "Could not write the file: %s",
     "error_read": "Could not read the file: %s",

@@ -314,9 +314,9 @@ local function exportTo(path, confirmed)
   if not ok then
     reportTransfer(true, string.format(noctalia.tr("transfer.error_write"), err or path))
   elseif #unreadable > 0 then
-    reportTransfer(true, string.format(noctalia.tr("transfer.exported_partly"), #all, path, skipped))
+    reportTransfer(true, noctalia.trp("transfer.exported_partly", #all, { path = path, skipped = skipped }))
   else
-    reportTransfer(false, string.format(noctalia.tr("transfer.exported"), #all, path))
+    reportTransfer(false, noctalia.trp("transfer.exported", #all, { path = path }))
   end
 end
 
@@ -385,7 +385,7 @@ function actions.importData()
     reportTransfer(true, noctalia.tr("board.save_failed"))
     return
   end
-  reportTransfer(false, string.format(noctalia.tr("transfer.imported"), added, tasks))
+  reportTransfer(false, noctalia.trp("transfer.imported", added, { tasks = noctalia.trp("transfer.task_count", tasks) }))
 end
 
 function actions.setWipeConfirm(text)
