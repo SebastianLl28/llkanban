@@ -3,6 +3,8 @@ local Model = require("../model.luau")
 
 local Detail = {}
 
+local TITLE_WIDTH = 540 -- what the header controls leave free; labels wrap only with a maxWidth
+
 local function tr(key)
   return noctalia.tr(key)
 end
@@ -97,7 +99,7 @@ local function titleRow(task, state, actions)
   end
 
   return ui.row({ key = "detail-title", gap = 4, align = "center", flexGrow = 1 }, {
-    ui.label({ text = task.title, fontSize = 16, fontWeight = "bold", color = "on_surface", flexGrow = 1 }),
+    ui.label({ text = task.title, fontSize = 16, fontWeight = "bold", color = "on_surface", maxWidth = TITLE_WIDTH }),
     ui.button({
       glyph = "pencil",
       variant = "ghost",
@@ -106,6 +108,7 @@ local function titleRow(task, state, actions)
         actions.beginEdit("task", task.id)
       end,
     }),
+    ui.spacer({ flexGrow = 1 }),
     ui.button({
       glyph = "trash",
       variant = "ghost",
@@ -159,12 +162,13 @@ local function descriptionColumn(task, state, actions)
 
   return ui.column({ flexGrow = 2, gap = 12 }, {
     ui.row({ align = "center", gap = 8 }, {
-      ui.label({ text = tr("detail.description"), fontWeight = "bold", color = "on_surface_variant", flexGrow = 1 }),
-      -- Keyed by mode so the retained button is rebuilt with the new label.
+      ui.label({ text = tr("detail.description"), fontWeight = "bold", color = "on_surface_variant" }),
+      -- Keyed by mode so the retained button is rebuilt with the new icon.
       ui.button({
         key = "detail-mode-" .. state.detailMode,
-        text = editing and tr("detail.preview") or tr("detail.edit"),
+        glyph = editing and "eye" or "pencil",
         variant = "ghost",
+        tooltip = editing and tr("detail.preview") or tr("detail.edit"),
         onClick = actions.toggleDetailMode,
       }),
     }),

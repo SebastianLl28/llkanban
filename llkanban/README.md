@@ -77,8 +77,8 @@ Opening a task replaces the board with its detail:
 - **Subtasks**: add them with **Enter**, mark them done with the switch, rename
   or delete them. Subtasks have no subtasks of their own and do not appear in
   the task list.
-- **Description**: free text rendered as markdown. **Edit** opens a multiline
-  editor and **Preview** shows the rendered result. The text saves itself after
+- **Description**: free text in markdown, always ready to type in. The eye next
+  to the heading shows it rendered and the pencil goes back to the text. It saves itself after
   a short pause, on **Ctrl+Enter**, when leaving the task and when the panel
   closes.
 

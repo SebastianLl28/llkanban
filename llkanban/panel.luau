@@ -421,12 +421,12 @@ function actions.setAllWorkspaces(value)
   render()
 end
 
--- A task without a description opens straight into the editor.
+-- The description opens ready to type; it only takes the cursor when it is empty.
 local function beginDetail(taskId)
   local task = Model.findTask(workspace, taskId)
   state.openTaskId = taskId
-  state.detailMode = task.detail == "" and "edit" or "preview"
-  state.detailFocus = state.detailMode == "edit" and "description" or "subtask"
+  state.detailMode = "edit"
+  state.detailFocus = task.detail == "" and "description" or "subtask"
   state.inputRev += 1
 end
 
