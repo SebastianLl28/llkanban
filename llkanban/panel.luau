@@ -549,5 +549,7 @@ function onOpen(_context)
   state.allWorkspaces = false
   state.transferStatus = nil
   state.wipeConfirmed = false
+  -- The task field only grabs focus when created, so each open remounts it.
+  state.inputRev += 1
   render()
 end

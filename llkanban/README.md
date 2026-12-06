@@ -30,6 +30,11 @@ from a compositor shortcut, bind:
 noctalia msg panel-toggle sebastianll28/llkanban:board
 ```
 
+The board takes the keyboard as soon as it opens, with the cursor in the new
+task field, so a shortcut is enough to jot down a task: press it, type the
+title and press **Enter**. Use `panel-open` instead of `panel-toggle` if the
+shortcut should never close the board.
+
 ### Board
 
 - Type a title in the top field and press **Enter** to add a task to the first
