@@ -343,7 +343,7 @@ local function columnView(workspace, column, state, actions)
     flexGrow = 1,
   }, {
     columnHeader(workspace, column, tasks, state, actions),
-    ui.scroll({ flexGrow = 1, gap = 4 }, cards),
+    ui.scroll({ flexGrow = 1, gap = 4, revealKey = state.revealTask and "task-" .. state.revealTask }, cards),
   })
 end
 

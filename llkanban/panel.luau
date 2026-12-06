@@ -37,6 +37,9 @@ local state = {
   confirmDelete = false,
   -- Closed columns whose hidden tasks are shown for now.
   revealed = {},
+  -- Ids of the task and subtask to scroll into view.
+  revealTask = nil,
+  revealSubtask = nil,
 }
 -- Workspaces other than the active one, loaded when the list needs them.
 local others = {}
@@ -425,6 +428,8 @@ end
 local function beginDetail(taskId)
   local task = Model.findTask(workspace, taskId)
   state.openTaskId = taskId
+  state.revealTask = taskId
+  state.revealSubtask = nil
   state.detailMode = "edit"
   state.detailFocus = task.detail == "" and "description" or "subtask"
   state.inputRev += 1
@@ -468,7 +473,8 @@ function actions.addSubtask(text)
   if title == nil then
     return
   end
-  Model.addSubtask(currentTask(), Store.newId("s"), title)
+  state.revealSubtask = Store.newId("s")
+  Model.addSubtask(currentTask(), state.revealSubtask, title)
   state.detailFocus = "subtask"
   state.inputRev += 1
   finish(true)
@@ -595,7 +601,8 @@ function actions.addTask(text)
   if title == nil then
     return
   end
-  Model.addTask(workspace, workspace.columns[1].id, title, Store.newId("t"))
+  state.revealTask = Store.newId("t")
+  Model.addTask(workspace, workspace.columns[1].id, title, state.revealTask)
   state.inputRev += 1
   finish(true)
 end
@@ -744,6 +751,7 @@ function onOpen(_context)
   state.exportWarning = nil
   state.wipeConfirmed = false
   state.revealed = {}
+  state.revealTask = nil
   -- The task field only grabs focus when created, so each open remounts it.
   state.inputRev += 1
   render()

@@ -136,7 +136,7 @@ local function subtasksColumn(task, state, actions)
       focus = state.editing == nil and state.detailFocus == "subtask",
       onSubmit = actions.addSubtask,
     }),
-    ui.scroll({ flexGrow = 1, gap = 4 }, rows),
+    ui.scroll({ flexGrow = 1, gap = 4, revealKey = state.revealSubtask and "subtask-" .. state.revealSubtask }, rows),
   })
 end
 
