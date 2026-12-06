@@ -3,8 +3,8 @@
 A Noctalia source repository with one plugin: [**Kanban**](llkanban/README.md),
 a kanban board with workspaces, custom columns, subtasks and markdown details.
 
-> **Preview.** The `0.x` versions are previews of 1.0. Expect rough edges, and
-> please report bugs in the issues.
+Please report bugs in the
+[issues](https://github.com/SebastianLl28/llkanban/issues).
 
 ## Install
 
