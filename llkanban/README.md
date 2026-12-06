@@ -56,7 +56,8 @@ shortcut should never close the board.
   **Select all** to pick every task in the column (tick it again for none),
   then hide, show again or delete the picked ones in one go. Deleting asks for
   confirmation first.
-- Hidden tasks stay in the column and in the task list but leave the board; a
+- Hidden tasks stay in the column and in the task list but leave the board. The
+  column header counts them apart, as in **Done (3 + 9 hidden)**, and a
   **Show N hidden** button at the bottom of the column brings them back
   faded until the panel closes. A hidden task moved to another column shows
   again.
@@ -111,8 +112,9 @@ that is absolute or starts with `~/` (the default is `~/llkanban-export.json`):
 | --- | --- | --- | --- |
 | `force_delete` | `bool` | `false` | Deletes columns and workspaces together with their tasks. When off, a column or workspace must be empty before it can be deleted. |
 
-Deleting a task, column or workspace never asks for confirmation; only
-deleting selected tasks and **Delete everything** do.
+Deleting a task, or a column or workspace that still has tasks, asks for
+confirmation first. Subtasks and empty columns or workspaces are deleted right
+away.
 
 ### Panel position
 

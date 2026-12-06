@@ -3,7 +3,10 @@ local Model = require("../model.luau")
 
 local Detail = {}
 
-local TITLE_WIDTH = 540 -- what the header controls leave free; labels wrap only with a maxWidth
+-- What the controls next to each label leave free; labels wrap only with a maxWidth.
+local TITLE_WIDTH = 540
+local CONFIRM_WIDTH = 440
+local SUBTASK_WIDTH = 165
 
 local function tr(key)
   return noctalia.tr(key)
@@ -60,6 +63,7 @@ local function subtaskRow(subtask, state, actions)
     }),
     ui.label({
       text = subtask.title,
+      maxWidth = SUBTASK_WIDTH,
       flexGrow = 1,
       color = subtask.done and "on_surface_variant" or "on_surface",
     }),
@@ -98,6 +102,21 @@ local function titleRow(task, state, actions)
     })
   end
 
+  if isEditing(state, "deleteTask", task.id) then
+    return ui.row({ key = "detail-title-delete", gap = 4, align = "center", flexGrow = 1 }, {
+      ui.label({
+        text = string.format(tr("detail.delete_confirm"), task.title),
+        fontWeight = "bold",
+        color = "error",
+        maxWidth = CONFIRM_WIDTH,
+        maxLines = 2,
+      }),
+      ui.button({ glyph = "trash", text = tr("board.delete"), variant = "destructive", onClick = actions.deleteOpenTask }),
+      ui.button({ text = tr("board.cancel"), variant = "ghost", onClick = actions.cancel }),
+      ui.spacer({ flexGrow = 1 }),
+    })
+  end
+
   return ui.row({ key = "detail-title", gap = 4, align = "center", flexGrow = 1 }, {
     ui.label({ text = task.title, fontSize = 16, fontWeight = "bold", color = "on_surface", maxWidth = TITLE_WIDTH }),
     ui.button({
@@ -113,7 +132,9 @@ local function titleRow(task, state, actions)
       glyph = "trash",
       variant = "ghost",
       tooltip = tr("board.delete"),
-      onClick = actions.deleteOpenTask,
+      onClick = function()
+        actions.beginEdit("deleteTask", task.id)
+      end,
     }),
   })
 end

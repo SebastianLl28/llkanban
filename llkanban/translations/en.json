@@ -13,11 +13,11 @@
     "move_left": "Move left",
     "move_right": "Move right",
     "add_column": "Add column",
-    "column_placeholder": "Column name and Enter",
+    "column_placeholder": "Column name, then press Enter",
     "delete_column": "Delete column",
     "delete_column_blocked": "Empty this column first, or turn on Force delete in settings",
     "add_workspace": "Add workspace",
-    "workspace_placeholder": "Workspace name and Enter",
+    "workspace_placeholder": "Workspace name, then press Enter",
     "rename_workspace": "Rename workspace",
     "delete_workspace": "Delete workspace",
     "delete_workspace_blocked": "Delete its tasks first, or turn on Force delete in settings",
@@ -31,8 +31,15 @@
     "hide_selected": "Hide selected",
     "show_selected": "Show selected again",
     "delete_selected": "Delete selected",
-    "delete_selected_confirm": "Delete %d tasks?",
-    "keep": "Keep them",
+    "delete_selected_confirm": {
+      "one": "Delete {count} task?",
+      "other": "Delete {count} tasks?"
+    },
+    "delete_with_tasks": {
+      "one": "Delete \"{name}\" and its {count} task?",
+      "other": "Delete \"{name}\" and its {count} tasks?"
+    },
+    "column_with_hidden": "%s (%d + %d hidden)",
     "show_hidden": "Show %d hidden",
     "hide_hidden": "Hide them again"
   },
@@ -45,6 +52,7 @@
     "empty": "No tasks found"
   },
   "detail": {
+    "delete_confirm": "Delete \"%s\"?",
     "back": "Back",
     "move_up": "Move up",
     "move_down": "Move down",

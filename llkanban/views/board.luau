@@ -44,11 +44,20 @@ local COLUMN_PADDING = 8
 local SCROLLBAR_GUTTER = 14
 local CARD_PADDING = 10
 local TITLE_MAX_LINES = 2
+local HEADER_CONTROLS_WIDTH = 88
+
+local function columnInnerWidth(columnCount)
+  local available = PANEL_WIDTH - 2 * PANEL_PADDING - ADD_TILE_WIDTH - COLUMN_GAP * columnCount
+  return math.floor(available / math.max(columnCount, 1) - 2 * COLUMN_PADDING)
+end
 
 local function cardTextWidth(columnCount)
-  local available = PANEL_WIDTH - 2 * PANEL_PADDING - ADD_TILE_WIDTH - COLUMN_GAP * columnCount
-  local columnWidth = available / math.max(columnCount, 1)
-  return math.max(60, math.floor(columnWidth - 2 * COLUMN_PADDING - SCROLLBAR_GUTTER - 2 * CARD_PADDING))
+  return math.max(60, columnInnerWidth(columnCount) - SCROLLBAR_GUTTER - 2 * CARD_PADDING)
+end
+
+local function confirmButtons(onDelete, onCancel)
+  return ui.button({ glyph = "trash", text = tr("board.delete"), variant = "destructive", onClick = onDelete }),
+    ui.button({ text = tr("board.cancel"), variant = "ghost", onClick = onCancel })
 end
 
 -- The drag source fills the card, so a press anywhere drags it and a short click opens it.
@@ -153,14 +162,11 @@ local function selectionHeader(column, tasks, state, actions)
   if state.confirmDelete then
     return ui.column({ key = "head-confirm-" .. column.id, gap = 4 }, {
       ui.label({
-        text = string.format(tr("board.delete_selected_confirm"), count),
+        text = noctalia.trp("board.delete_selected_confirm", count),
         fontWeight = "bold",
         color = "error",
       }),
-      ui.row({ gap = 4, align = "center" }, {
-        ui.button({ glyph = "trash", text = tr("board.delete"), variant = "destructive", onClick = actions.deleteSelected }),
-        ui.button({ text = tr("board.keep"), variant = "ghost", onClick = actions.cancelDelete }),
-      }),
+      ui.row({ gap = 4, align = "center" }, { confirmButtons(actions.deleteSelected, actions.cancelDelete) }),
     })
   end
 
@@ -198,17 +204,48 @@ local function selectionHeader(column, tasks, state, actions)
   })
 end
 
+local function columnTitle(column, tasks)
+  local hidden = 0
+  for _, task in ipairs(tasks) do
+    if task.hidden then
+      hidden += 1
+    end
+  end
+  if hidden == 0 then
+    return string.format("%s (%d)", column.name, #tasks)
+  end
+  return string.format(tr("board.column_with_hidden"), column.name, #tasks - hidden, hidden)
+end
+
 local function columnHeader(workspace, column, tasks, state, actions)
   local count = #tasks
+  local innerWidth = columnInnerWidth(#workspace.columns)
+  if isEditing(state, "deleteColumn", column.id) then
+    return ui.column({ key = "head-delete-" .. column.id, gap = 4 }, {
+      ui.label({
+        text = noctalia.trp("board.delete_with_tasks", count, { name = column.name }),
+        fontWeight = "bold",
+        color = "error",
+        maxWidth = innerWidth,
+      }),
+      ui.row({ gap = 4, align = "center" }, {
+        confirmButtons(function()
+          actions.deleteColumn(column.id)
+        end, actions.cancel),
+      }),
+    })
+  end
   if isEditing(state, "select", column.id) then
     return selectionHeader(column, tasks, state, actions)
   end
   if not isEditing(state, "column", column.id) then
     local children = {
       ui.label({
-        text = string.format("%s (%d)", column.name, count),
+        text = columnTitle(column, tasks),
         fontWeight = "bold",
         color = "on_surface_variant",
+        maxWidth = math.max(60, innerWidth - HEADER_CONTROLS_WIDTH),
+        maxLines = 2,
         flexGrow = 1,
       }),
       ui.glyph({ name = "circle-check", size = 16, color = "primary", visible = column.closed == true }),
@@ -263,8 +300,10 @@ local function columnHeader(workspace, column, tasks, state, actions)
       opacity = empty and 1 or 0.4,
       tooltip = count > 0 and state.force and tr("board.delete_column_force") or (empty and tr("board.delete_column") or tr("board.delete_column_blocked")),
       onClick = function()
-        if empty then
+        if count == 0 then
           actions.deleteColumn(column.id)
+        elseif state.force then
+          actions.beginEdit("deleteColumn", column.id)
         end
       end,
     })
@@ -372,6 +411,19 @@ local function addColumnTile(state, actions)
 end
 
 local function workspaceBar(index, workspace, state, actions)
+  if isEditing(state, "deleteWorkspace", workspace.id) then
+    return ui.row({ key = "workspace-delete", align = "center", gap = 4 }, {
+      ui.label({
+        text = noctalia.trp("board.delete_with_tasks", #workspace.tasks, { name = workspace.name }),
+        fontWeight = "bold",
+        color = "error",
+        maxWidth = 700,
+        maxLines = 2,
+      }),
+      confirmButtons(actions.deleteWorkspace, actions.cancel),
+    })
+  end
+
   local row = {}
   for _, entry in ipairs(index.workspaces) do
     local active = entry.id == index.active
@@ -434,8 +486,10 @@ local function workspaceBar(index, workspace, state, actions)
         opacity = empty and 1 or 0.4,
         tooltip = #workspace.tasks > 0 and state.force and tr("board.delete_workspace_force") or (empty and tr("board.delete_workspace") or tr("board.delete_workspace_blocked")),
         onClick = function()
-          if empty then
+          if #workspace.tasks == 0 then
             actions.deleteWorkspace()
+          elseif state.force then
+            actions.beginEdit("deleteWorkspace", workspace.id)
           end
         end,
       })
