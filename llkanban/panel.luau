@@ -9,6 +9,8 @@ local TransferView = require("./views/transfer.luau")
 
 -- update() runs once per second; the description saves after this many quiet ticks.
 local AUTOSAVE_IDLE_TICKS = 2
+-- Each failed save notifies, so the next automatic try waits longer.
+local RETRY_TICKS = 30
 local DEFAULT_TRANSFER_PATH = "~/llkanban-export.json"
 local WIPE_WORD = "delete"
 
@@ -51,11 +53,12 @@ local function publishChange()
 end
 
 local function persist()
-  detailDirty = false
   if not Store.saveWorkspace(workspace) then
+    idleTicks = AUTOSAVE_IDLE_TICKS - RETRY_TICKS
     notifyFailure()
     return
   end
+  detailDirty = false
   publishChange()
 end
 
@@ -599,6 +602,10 @@ function onClose()
   flushDetail()
 end
 
+function onExit()
+  flushDetail()
+end
+
 function update()
   if not detailDirty then
     return
@@ -611,6 +618,9 @@ end
 
 function onOpen(_context)
   closeButton = noctalia.getSetting("shell.show_close_buttons") ~= false
+  panel.setWantsSecondTicks(true)
+  -- Text whose last save failed would be lost by reloading from disk.
+  flushDetail()
   bootstrap()
   state.editing = nil
   state.openTaskId = nil
